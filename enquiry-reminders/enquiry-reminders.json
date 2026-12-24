@@ -225,13 +225,13 @@
             {
               "id": "notifyEmail",
               "name": "notifyEmail",
-              "value": "you@example.com",
+              "value": "YOUR_EMAIL",
               "type": "string"
             },
             {
               "id": "fromEmail",
               "name": "fromEmail",
-              "value": "website@example.com",
+              "value": "YOUR_WEBSITE_SENDER_EMAIL",
               "type": "string"
             },
             {

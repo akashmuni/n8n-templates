@@ -53,7 +53,7 @@ chain("Set up once", "Create enquiry table");
 node("New website enquiry", "webhook", 2.1, -180, 20, { httpMethod: "POST", path: "website-enquiry", authentication: "headerAuth", options: {} }, { webhookId: "website-enquiry" });
 node("Every 30 minutes", "scheduleTrigger", 1.2, -180, 210, { rule: { interval: [{ field: "minutes", minutesInterval: 30 }] } });
 node("Settings", "set", 3.4, 100, 110, { assignments: { assignments: [
-  ["notifyEmail", "you@example.com"], ["fromEmail", "website@example.com"], ["answeredUrl", "https://your-n8n.example.com/webhook/enquiry-answered"],
+  ["notifyEmail", "YOUR_EMAIL"], ["fromEmail", "YOUR_WEBSITE_SENDER_EMAIL"], ["answeredUrl", "https://your-n8n.example.com/webhook/enquiry-answered"],
   ["timezone", "Europe/London"], ["hoursBeforeReminder", 20, "number"], ["maxReminders", 2, "number"],
 ].map(([name, value, type = "string"]) => ({ id: name, name, value, type })) }, options: {} }, { executeOnce: true });
 iff("Is it a new enquiry?", 360, 110, "={{ $('New website enquiry').isExecuted }}");
