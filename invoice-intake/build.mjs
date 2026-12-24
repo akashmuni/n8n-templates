@@ -19,7 +19,7 @@ const FIELDS = ["token", "supplier", "invoice_number", "invoice_date", "due_date
 const line = { type: "object", required: ["description", "quantity", "unit_price", "amount"], properties: { description: { type: ["string", "null"] }, quantity: { type: ["number", "null"], description: "The printed quantity, also when it is 1. Null only when none is printed" }, unit_price: { type: ["number", "null"], description: "The printed price for one, also when it equals the amount. Null only when none is printed" }, amount: { type: ["number", "null"], description: "The printed amount of the line" } } };
 const schema = { type: "object", required: ["is_invoice", "supplier", "invoice_number", "invoice_date", "currency", "lines", "total"], properties: { is_invoice: { type: "boolean", description: "False for statements, quotes, orders, receipts and reminders. A credit note counts as an invoice." }, supplier: { type: ["string", "null"], description: "Company that sent the invoice, exactly as printed" }, invoice_number: { type: ["string", "null"], description: "Exactly as printed" }, invoice_date: { type: ["string", "null"], description: "YYYY-MM-DD" }, due_date: { type: ["string", "null"], description: "YYYY-MM-DD" }, currency: { type: ["string", "null"], description: "Three letter code" }, lines: { type: "array", items: line }, subtotal: { type: ["number", "null"] }, discount: { type: ["number", "null"] }, shipping: { type: ["number", "null"] }, tax: { type: ["number", "null"] }, total: { type: ["number", "null"] }, bank_account: { type: ["string", "null"], description: "IBAN or account number to pay to" } } };
 
-note("Overview", -860, -420, 540, 900, `## Read supplier invoices without letting mistakes through
+note("Overview", -900, -420, 580, 1280, `## Read supplier invoices without letting mistakes through
 ### How it works
 Send in a PDF by email or through the form. AI reads the fields. Then plain code does the sums again, makes sure every number is really printed on the invoice, and compares it with earlier invoices.
 
@@ -28,16 +28,25 @@ You get an email with the PDF and a link. The page shows what was read and anyth
 ### It stops
 Wrong totals, misread numbers, duplicates, future dates, a changed bank account, and files that are not invoices.
 
+### You need
+An AI provider key, an SMTP account for sending email, and a Google account for the sheet. A mailbox with IMAP is optional.
+
 ### Setup
 1. Run **Set up once** by hand. It creates the data table.
-2. Fill in **Settings**. Copy the production URL of **Open review page** into \`reviewUrl\`.
+2. Fill in **Settings**: \`notifyEmail\` is who approves, \`fromEmail\` is the sender your SMTP account allows, and \`reviewUrl\` is the production URL of **Open review page**.
 3. Add your AI credential to **AI model**, and your SMTP credential to **Email for approval**.
-4. Choose your sheet in **Add to sheet** and turn that node on.
+4. Choose an empty sheet in **Add to sheet** and turn that node on. The columns are made for you.
 5. Add an IMAP credential to **Invoice by email** and turn it on, or use only the form. Set a password on the form.
-6. Publish, then try the sample invoices before real ones.
+6. Publish, then try the [sample invoices](https://github.com/akashmuni/n8n-templates/tree/main/invoice-intake/samples) before real ones.
 
 ### Limits
-It needs a PDF with real text. Scans and photos are passed to you to type in.`);
+- It needs a PDF with real text. Scans, and invoices the AI cannot read, are passed to you to type in.
+- The text of each invoice goes to your AI provider.
+- Anyone with the approval link can approve, so do not forward the email.
+- If the sheet cannot be reached, the page tells you to add that invoice by hand.
+- If the email fails three times, the invoice stays in the table as waiting. Add an error workflow so you hear about it.
+
+Tested on n8n 2.39.6, self-hosted.`);
 note("Note setup", -280, -420, 520, 240, "## 1. Create the table\nRun this once before you publish.", 7);
 note("Note read", -280, -150, 1300, 460, "## 2. Read\nTakes each PDF and asks the AI for the fields.", 7);
 note("Note check", 1040, -150, 1320, 460, "## 3. Check and ask\nThe AI is not trusted. Code checks the sums, the printed numbers and earlier invoices.", 7);
@@ -97,13 +106,16 @@ code("Is it allowed?", 240, 660, `${pages}\n\nreturn [{ json: { ...decide($input
 iff("Allowed?", 460, 660, "={{ $json.ok }}");
 row("Save decision", 700, 600, "update", { ...where(["token", "={{ $json.token }}"], ["status", "waiting"]), ...set({ status: "={{ $json.decision }}" }) });
 iff("Approved?", 920, 600, "={{ $json.status === 'approved' }}");
-node("Add to sheet", "googleSheets", 4.7, 1160, 520, { operation: "append", documentId: { __rl: true, mode: "list", value: "" }, sheetName: { __rl: true, mode: "list", value: "" }, columns: { mappingMode: "defineBelow", value: { Date: "={{ $json.invoice_date }}", Supplier: "={{ $json.supplier }}", Number: "={{ $json.invoice_number }}", Currency: "={{ $json.currency }}", Tax: "={{ $json.tax }}", Total: "={{ $json.total }}", Due: "={{ $json.due_date }}", File: "={{ $json.file_name }}" }, matchingColumns: [], schema: [] }, options: {} }, { disabled: true, onError: "continueErrorOutput" });
+code("Row for the sheet", 1100, 520, `const r = $input.first().json;
+return [{ json: { Date: r.invoice_date, Supplier: r.supplier, Number: r.invoice_number, Currency: r.currency, Tax: r.tax, Total: r.total, Due: r.due_date, File: r.file_name } }];`);
+// RAW: a supplier name that starts with = must never run as a formula.
+node("Add to sheet", "googleSheets", 4.7, 1280, 520, { operation: "append", documentId: { __rl: true, mode: "list", value: "" }, sheetName: { __rl: true, mode: "list", value: "" }, columns: { mappingMode: "autoMapInputData", value: {}, matchingColumns: [], schema: [] }, options: { cellFormat: "RAW" } }, { disabled: true, onError: "continueErrorOutput" });
 const done = (name, x, y, kind) => code(name, x, y, `${pages}\n\nreturn [{ json: { page: donePage('${kind}') } }];`);
-done("Say approved", 1420, 440, "approved"); done("Say sheet failed", 1420, 600, "sheet"); done("Say rejected", 1420, 740, "rejected");
-html("Show result", 1700, 600);
+done("Say approved", 1500, 440, "approved"); done("Say sheet failed", 1500, 600, "sheet"); done("Say rejected", 1500, 740, "rejected");
+html("Show result", 1760, 600);
 chain("Decision pressed", "Find invoice again", "Is it allowed?", "Allowed?");
 link("Allowed?", "Save decision", 0); link("Allowed?", "Show result", 1); link("Save decision", "Approved?");
-link("Approved?", "Add to sheet", 0); link("Approved?", "Say rejected", 1); link("Add to sheet", "Say approved", 0); link("Add to sheet", "Say sheet failed", 1);
+link("Approved?", "Row for the sheet", 0); link("Row for the sheet", "Add to sheet"); link("Approved?", "Say rejected", 1); link("Add to sheet", "Say approved", 0); link("Add to sheet", "Say sheet failed", 1);
 for (const n of ["Say approved", "Say sheet failed", "Say rejected"]) link(n, "Show result");
 
 for (const [from, kinds] of Object.entries(connections)) for (const out of Object.values(kinds)) for (const to of out.flat()) if (!nodes.some((n) => n.name === from) || !nodes.some((n) => n.name === to.node)) throw new Error(`Broken link: ${from} to ${to.node}`);

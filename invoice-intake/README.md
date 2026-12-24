@@ -16,7 +16,7 @@ It warns you about wrong totals, duplicates, future dates, a changed bank accoun
 3. Fill in **Settings**. Copy the production URL of **Open review page** into `reviewUrl`.
 4. Add your AI credential to **AI model**. It uses Claude Haiku 5.5, and you can swap in another model.
 5. Add your SMTP credential to **Email for approval**. If the email step hangs, your host may block ports 465 and 587. Ask your mail provider for another port.
-6. Choose your sheet in **Add to sheet** and turn that step on.
+6. Choose an empty sheet in **Add to sheet** and turn that step on. The columns are made for you.
 7. To collect invoices from a mailbox, add an IMAP credential to **Invoice by email** and turn it on. If you only use the form, set a password on it.
 8. Publish, then try the files in [`samples`](samples/) before real invoices. Delete the test rows afterwards.
 
@@ -29,13 +29,18 @@ On n8n 2.39.6, self-hosted, with the 20 made-up invoices in `samples`:
 - If a quantity or price is missing on a line, the approver now sees a note about it.
 - In a separate test, reading cost about $0.0004 per invoice with Claude Haiku 5.5.
 
-Not tested: **Invoice by email** and **Add to sheet**. Both are turned off when you import the workflow.
+On 25 December 2026 I also tested the two optional steps, which are off when you import the workflow:
+
+- **Invoice by email**, with a real IMAP mail server: two PDFs in one email, a PDF sent as an unnamed file type, a logo beside the PDF, and an email with no attachment.
+- **Add to sheet**, with a real Google Sheet: an empty sheet gets its columns, invoice numbers keep their leading zeros, and a supplier name written as a formula stays plain text.
+- When the sheet or the AI could not be reached, the approver was told to do that invoice by hand.
 
 ## Good to know
 
 - It needs a PDF with real text. Scans and photos are sent to you to type in.
 - The text of each invoice goes to the AI provider you choose.
 - Opening the link in the email changes nothing until you press a button, because mail scanners open links by themselves. Anyone who has the link can approve, so don't forward the email.
+- If the approval email fails three times, the invoice stays in the table as `waiting`. Add an error workflow in n8n so you hear about it.
 - It checks that an invoice is consistent. It can't tell you whether you really ordered the goods.
 
 ## Change it

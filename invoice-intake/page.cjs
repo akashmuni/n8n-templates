@@ -26,7 +26,7 @@ function decide(row, body) {
 }
 
 const donePage = (kind) => ({
-  approved: shell("Approved", "<h1>Approved</h1><p>The invoice is saved and added to your sheet.</p>"),
+  approved: shell("Approved", "<h1>Approved</h1><p>The invoice is saved. If the sheet step is on, it is in your sheet too.</p>"),
   rejected: shell("Rejected", "<h1>Rejected</h1><p>Nothing was added to your sheet.</p>"),
   sheet: shell("Approved, not in the sheet", "<h1>Approved, but not in your sheet</h1><p>The invoice is saved in n8n, but the sheet could not be reached. Please add this one by hand.</p>"),
 })[kind];
