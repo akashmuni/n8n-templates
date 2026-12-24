@@ -44,7 +44,7 @@ note("Note setup", -240, -420, 480, 260, "## 1. Create the table\nRun this once 
 note("Note intake", 700, -480, 1580, 420, "## 2. Score and save\nKeeps one copy of a repeated enquiry. Emails you at once only when the priority is high.", 7);
 note("Note start", -240, -100, 900, 480, "## Start and settings\nNew enquiries arrive here. The timer looks for forgotten ones every 30 minutes.", 7);
 note("Note remind", 700, -40, 1580, 420, "## 3. Remind\nFinds open enquiries that are due. A failed email is not counted as sent.", 7);
-note("Note answered", -240, 440, 1580, 480, "## 4. Mark as answered\nOpening the link only shows a button, so mail scanners can't stop a reminder by accident.", 7);
+note("Note answered", -240, 440, 1580, 520, "## 4. Mark as answered\nOpening the link only shows a button, so mail scanners can't stop a reminder by accident.", 7);
 
 node("Set up once", "manualTrigger", 1, -180, -320);
 node("Create enquiry table", "dataTable", 1.1, 40, -320, { resource: "table", operation: "create", tableName: table.value, columns: { column: [["enquiry_id"], ["token"], ["name"], ["email"], ["budget", "number"], ["message"], ["priority"], ["reasons"], ["status"], ["remind_at", "date"], ["reminders", "number"]].map(([name, type = "string"]) => ({ name, type })) }, options: { createIfNotExists: true } });

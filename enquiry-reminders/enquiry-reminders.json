@@ -92,7 +92,7 @@
       "parameters": {
         "content": "## 4. Mark as answered\nOpening the link only shows a button, so mail scanners can't stop a reminder by accident.",
         "width": 1580,
-        "height": 480,
+        "height": 520,
         "color": 7
       }
     },
