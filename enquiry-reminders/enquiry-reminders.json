@@ -1,0 +1,1050 @@
+{
+  "name": "Never forget a website enquiry: score, alert and remind by email",
+  "nodes": [
+    {
+      "id": "overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -420
+      ],
+      "parameters": {
+        "content": "## Never forget a website enquiry\n### How it works\nYour website sends each enquiry to this workflow. It filters obvious sales pitches, scores the rest by budget, urgency and detail, and saves them in an n8n data table. High priority enquiries reach your inbox at once.\n\nIf you haven't marked an enquiry as answered after 20 hours, you get a reminder. You get two at most, and none at weekends. Each email has a link that stops the reminders.\n\n### Setup\n1. Run **Set up once** by hand. It creates the data table.\n2. Fill in **Settings**. Copy the production URL of **Open answered link** into `answeredUrl`.\n3. Add an SMTP credential to both email nodes.\n4. Add a Header Auth credential to **New website enquiry**, then publish.\n5. From your website's server, POST JSON with `name`, `email`, `message` and an optional `budget` and `id`.\n\n### Customization\nChange the words and points in **Label and score**, and the hours in **Settings**.",
+        "width": 480,
+        "height": 940
+      }
+    },
+    {
+      "id": "note-setup",
+      "name": "Note setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -420
+      ],
+      "parameters": {
+        "content": "## 1. Create the table\nRun this once before you publish.",
+        "width": 480,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "note-intake",
+      "name": "Note intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -480
+      ],
+      "parameters": {
+        "content": "## 2. Score and save\nKeeps one copy of a repeated enquiry. Emails you at once only when the priority is high.",
+        "width": 1580,
+        "height": 420,
+        "color": 7
+      }
+    },
+    {
+      "id": "note-start",
+      "name": "Note start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -100
+      ],
+      "parameters": {
+        "content": "## Start and settings\nNew enquiries arrive here. The timer looks for forgotten ones every 30 minutes.",
+        "width": 900,
+        "height": 480,
+        "color": 7
+      }
+    },
+    {
+      "id": "note-remind",
+      "name": "Note remind",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -40
+      ],
+      "parameters": {
+        "content": "## 3. Remind\nFinds open enquiries that are due. A failed email is not counted as sent.",
+        "width": 1580,
+        "height": 420,
+        "color": 7
+      }
+    },
+    {
+      "id": "note-answered",
+      "name": "Note answered",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        440
+      ],
+      "parameters": {
+        "content": "## 4. Mark as answered\nOpening the link only shows a button, so mail scanners can't stop a reminder by accident.",
+        "width": 1580,
+        "height": 480,
+        "color": 7
+      }
+    },
+    {
+      "id": "set-up-once",
+      "name": "Set up once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -180,
+        -320
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "create-enquiry-table",
+      "name": "Create enquiry table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        40,
+        -320
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "website_enquiries",
+        "columns": {
+          "column": [
+            {
+              "name": "enquiry_id",
+              "type": "string"
+            },
+            {
+              "name": "token",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "budget",
+              "type": "number"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            },
+            {
+              "name": "priority",
+              "type": "string"
+            },
+            {
+              "name": "reasons",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "remind_at",
+              "type": "date"
+            },
+            {
+              "name": "reminders",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "new-website-enquiry",
+      "name": "New website enquiry",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -180,
+        20
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "website-enquiry",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "webhookId": "website-enquiry"
+    },
+    {
+      "id": "every-30-minutes",
+      "name": "Every 30 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -180,
+        210
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        100,
+        110
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "notifyEmail",
+              "name": "notifyEmail",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "fromEmail",
+              "name": "fromEmail",
+              "value": "website@example.com",
+              "type": "string"
+            },
+            {
+              "id": "answeredUrl",
+              "name": "answeredUrl",
+              "value": "https://your-n8n.example.com/webhook/enquiry-answered",
+              "type": "string"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "Europe/London",
+              "type": "string"
+            },
+            {
+              "id": "hoursBeforeReminder",
+              "name": "hoursBeforeReminder",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "maxReminders",
+              "name": "maxReminders",
+              "value": 2,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "is-it-a-new-enquiry-",
+      "name": "Is it a new enquiry?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        360,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('New website enquiry').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "label-and-score",
+      "name": "Label and score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        -300
+      ],
+      "parameters": {
+        "jsCode": "// Label, score and time each enquiry. Change the words and points to suit your business.\nconst settings = $('Settings').first().json;\nconst body = $('New website enquiry').first().json.body ?? {};\nconst text = (v, max) => String(v ?? '').trim().slice(0, max);\n\nconst enquiry = {\n  name: text(body.name, 100).replace(/\\s+/g, ' '),\n  email: text(body.email, 254).replace(/\\s+/g, ''),\n  budget: Number(String(body.budget ?? '').replace(/[^0-9.]/g, '')) || 0,\n  message: text(body.message, 5000),\n};\nif (!enquiry.name || !enquiry.email || !enquiry.message) {\n  throw new Error('The enquiry needs a name, an email and a message');\n}\n\nconst message = enquiry.message.toLowerCase();\nconst now = DateTime.now().setZone(settings.timezone);\n\n// One weak sign is never enough to call something spam: real clients send links too.\nconst pitchSigns = [\n  /\\b(guest|sponsored) posts?\\b/,\n  /\\b(buy|sell|offer|provide)\\w* (high.quality |dofollow )*backlinks\\b/,\n  /\\b(casino|betting|forex signals)\\b/,\n  /\\b(first|1st|#1) page (of|on) google\\b/,\n  /\\bemail list\\b/,\n].filter((sign) => sign.test(message)).length;\nconst links = (message.match(/https?:\\/\\//g) ?? []).length;\nconst spam = pitchSigns >= 2 || links >= 6;\n\nlet score = 0;\nconst reasons = [];\nconst add = (points, why) => { score += points; reasons.push(why); };\nif (enquiry.budget >= 5000) add(3, 'budget of 5,000 or more');\nelse if (enquiry.budget >= 2000) add(2, 'budget of 2,000 or more');\nif (/\\b(asap|urgent|urgently|deadline|this week|next week|right away|immediately)\\b/.test(message)) add(2, 'time pressure');\nif (enquiry.message.length >= 200) add(1, 'detailed message');\n\n// First reminder. If it lands on a weekend, move it to Monday 10:00.\nlet remindAt = now.plus({ hours: Number(settings.hoursBeforeReminder) });\nif (remindAt.weekday > 5) {\n  remindAt = remindAt.plus({ days: 8 - remindAt.weekday }).set({ hour: 10, minute: 0, second: 0, millisecond: 0 });\n}\n\nreturn [{ json: {\n  // The same enquiry sent twice on one day counts once. Send your own \"id\" if your form has one.\n  enquiry_id: text(body.id, 100) || [now.toISODate(), enquiry.email.toLowerCase(), enquiry.message.slice(0, 100)].join('|'),\n  ...enquiry,\n  priority: spam ? 'none' : score >= 4 ? 'high' : score >= 2 ? 'normal' : 'low',\n  reasons: spam ? 'looks like a sales pitch' : reasons.join(', ') || 'no strong signs',\n  status: spam ? 'spam' : 'open',\n  remind_at: remindAt.toUTC().toISO(),\n  reminders: 0,\n} }];"
+      }
+    },
+    {
+      "id": "create-private-link-token",
+      "name": "Create private link token",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -300
+      ],
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token",
+        "encodingType": "uuid"
+      }
+    },
+    {
+      "id": "save-enquiry",
+      "name": "Save enquiry",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1160,
+        -300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website_enquiries"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "enquiry_id": "={{ $json.enquiry_id }}",
+            "token": "={{ $json.token }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "budget": "={{ $json.budget }}",
+            "message": "={{ $json.message }}",
+            "priority": "={{ $json.priority }}",
+            "reasons": "={{ $json.reasons }}",
+            "status": "={{ $json.status }}",
+            "remind_at": "={{ $json.remind_at }}",
+            "reminders": "={{ $json.reminders }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        }
+      }
+    },
+    {
+      "id": "find-first-copy",
+      "name": "Find first copy",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        -300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website_enquiries"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "enquiry_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.enquiry_id }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1,
+        "orderBy": true,
+        "orderByColumn": "id",
+        "orderByDirection": "ASC"
+      }
+    },
+    {
+      "id": "is-this-the-first-copy-",
+      "name": "Is this the first copy?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1560,
+        -300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.token === $('Save enquiry').first().json.token }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "remove-repeat",
+      "name": "Remove repeat",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        -200
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website_enquiries"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token",
+              "condition": "eq",
+              "keyValue": "={{ $('Save enquiry').first().json.token }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "high-priority-",
+      "name": "High priority?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1780,
+        -360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.priority === 'high' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "email-high-priority-alert",
+      "name": "Email high priority alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2020,
+        -360
+      ],
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.fromEmail }}",
+        "toEmail": "={{ $('Settings').first().json.notifyEmail }}",
+        "subject": "=High priority enquiry from {{ $json.name }}",
+        "emailFormat": "text",
+        "text": "=From: {{ $json.name }} ({{ $json.email }})\nBudget: {{ $json.budget || 'not given' }}\nPriority: {{ $json.priority }} ({{ $json.reasons }})\n\n{{ $json.message }}\n\nAnswered it? Stop the reminders here:\n{{ $('Settings').first().json.answeredUrl }}?token={{ $json.token }}\n\nReply to this email to answer {{ $json.name }} directly.",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.email }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "get-open-enquiries",
+      "name": "Get open enquiries",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website_enquiries"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "open"
+            }
+          ]
+        },
+        "returnAll": true
+      }
+    },
+    {
+      "id": "keep-the-ones-due",
+      "name": "Keep the ones due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Keep only enquiries whose reminder time has passed, then set the time of the next one.\nconst settings = $('Settings').first().json;\nconst now = DateTime.now().setZone(settings.timezone);\nif (now.weekday > 5) return [];\n\nreturn $input.all()\n  .map((item, index) => ({ json: item.json, pairedItem: index }))\n  .filter(({ json }) => json.enquiry_id\n    && Number(json.reminders) < Number(settings.maxReminders)\n    && new Date(json.remind_at) <= new Date())\n  .map(({ json, pairedItem }) => ({\n    json: { ...json, next_reminders: Number(json.reminders) + 1, next_remind_at: now.plus({ hours: 24 }).toUTC().toISO() },\n    pairedItem,\n  }));"
+      }
+    },
+    {
+      "id": "email-reminder",
+      "name": "Email reminder",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.fromEmail }}",
+        "toEmail": "={{ $('Settings').first().json.notifyEmail }}",
+        "subject": "=No answer yet for {{ $json.name }}",
+        "emailFormat": "text",
+        "text": "=From: {{ $json.name }} ({{ $json.email }})\nBudget: {{ $json.budget || 'not given' }}\nPriority: {{ $json.priority }} ({{ $json.reasons }})\n\n{{ $json.message }}\n\nAnswered it? Stop the reminders here:\n{{ $('Settings').first().json.answeredUrl }}?token={{ $json.token }}\n\nReply to this email to answer {{ $json.name }} directly.",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json.email }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "record-reminder",
+      "name": "Record reminder",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1480,
+        40
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website_enquiries"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token",
+              "condition": "eq",
+              "keyValue": "={{ $('Keep the ones due').item.json.token }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reminders": "={{ $('Keep the ones due').item.json.next_reminders }}",
+            "remind_at": "={{ $('Keep the ones due').item.json.next_remind_at }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        }
+      }
+    },
+    {
+      "id": "report-failed-email",
+      "name": "Report failed email",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1480,
+        220
+      ],
+      "parameters": {
+        "errorMessage": "A reminder email could not be sent. It will be tried again in 30 minutes."
+      }
+    },
+    {
+      "id": "open-answered-link",
+      "name": "Open answered link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -180,
+        560
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "enquiry-answered",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "enquiry-answered-open"
+    },
+    {
+      "id": "ask-for-confirmation",
+      "name": "Ask for confirmation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        100,
+        560
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Did you answer this enquiry?</title></head><body style=\"font-family:Arial,sans-serif;max-width:480px;margin:15vh auto;padding:0 24px\"><h1 style=\"font-size:24px\">Did you answer this enquiry?</h1><p>Reminders stop once you confirm.</p><form method=\"post\"><button style=\"font:inherit;padding:12px 18px\">Yes, answered</button></form></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "confirm-answered",
+      "name": "Confirm answered",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -180,
+        740
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "enquiry-answered",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "enquiry-answered-confirm"
+    },
+    {
+      "id": "mark-as-answered",
+      "name": "Mark as answered",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        100,
+        740
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "website_enquiries"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token",
+              "condition": "eq",
+              "keyValue": "={{ $json.query.token || 'missing' }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "answered"
+          },
+          "matchingColumns": [],
+          "schema": []
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "was-it-found-",
+      "name": "Was it found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        360,
+        740
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status === 'answered' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "show-done",
+      "name": "Show done",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        660
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Done</title></head><body style=\"font-family:Arial,sans-serif;max-width:480px;margin:15vh auto;padding:0 24px\"><h1 style=\"font-size:24px\">Done</h1><p>No more reminders for this enquiry.</p></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "show-not-found",
+      "name": "Show not found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        800
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Nothing to change</title></head><body style=\"font-family:Arial,sans-serif;max-width:480px;margin:15vh auto;padding:0 24px\"><h1 style=\"font-size:24px\">Nothing to change</h1><p>This enquiry is not in the list.</p></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Set up once": {
+      "main": [
+        [
+          {
+            "node": "Create enquiry table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New website enquiry": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Is it a new enquiry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a new enquiry?": {
+      "main": [
+        [
+          {
+            "node": "Label and score",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get open enquiries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label and score": {
+      "main": [
+        [
+          {
+            "node": "Create private link token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create private link token": {
+      "main": [
+        [
+          {
+            "node": "Save enquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save enquiry": {
+      "main": [
+        [
+          {
+            "node": "Find first copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find first copy": {
+      "main": [
+        [
+          {
+            "node": "Is this the first copy?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is this the first copy?": {
+      "main": [
+        [
+          {
+            "node": "High priority?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remove repeat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High priority?": {
+      "main": [
+        [
+          {
+            "node": "Email high priority alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open enquiries": {
+      "main": [
+        [
+          {
+            "node": "Keep the ones due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep the ones due": {
+      "main": [
+        [
+          {
+            "node": "Email reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email reminder": {
+      "main": [
+        [
+          {
+            "node": "Record reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report failed email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open answered link": {
+      "main": [
+        [
+          {
+            "node": "Ask for confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm answered": {
+      "main": [
+        [
+          {
+            "node": "Mark as answered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as answered": {
+      "main": [
+        [
+          {
+            "node": "Was it found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it found?": {
+      "main": [
+        [
+          {
+            "node": "Show done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
